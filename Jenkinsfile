@@ -91,7 +91,7 @@ pipeline {
           passwordVariable: 'NEXUS_PASS'
         )]) {
           sh """
-            set -euo pipefail
+            set -eu
             echo "\$NEXUS_PASS" | docker login ${NEXUS_REGISTRY} -u "\$NEXUS_USER" --password-stdin
             docker push ${NEXUS_REGISTRY}/blog-backend:${IMAGE_TAG}
             docker push ${NEXUS_REGISTRY}/blog-frontend:${IMAGE_TAG}
@@ -108,7 +108,7 @@ pipeline {
     stage('Deploy to EKS') {
       steps {
         sh """
-          set -euo pipefail
+          set -eu
           sed "s|blog-backend:1.0.0|blog-backend:${IMAGE_TAG}|g" infra/k8s/03-backend.yaml \
             | kubectl apply -n ${K8S_NAMESPACE} -f -
           sed "s|blog-frontend:1.0.0|blog-frontend:${IMAGE_TAG}|g" infra/k8s/04-frontend.yaml \
@@ -124,7 +124,7 @@ pipeline {
     stage('Deployment Validation') {
       steps {
         sh """
-          set -euo pipefail
+          set -eu
           kubectl get pods,svc,ingress -n ${K8S_NAMESPACE}
 
           ALB_HOST=""
