@@ -127,3 +127,23 @@ The UI ("Marginal") is a custom-built design system, not a component-library
 default: a paper-grain background, Fraunces/Inter/IBM Plex Mono type pairing,
 moss-and-rust accent ink, and a signature **reading-spine** scroll-progress
 ruler on article pages. All tokens live in `frontend/src/index.css`.
+
+## Verified Production Pipeline & Deployment (`blog-eks-cluster`, `ap-south-1`)
+
+Every commit to `main` runs through the 7-stage Jenkins pipeline (`blog-eks-pipeline`):
+**Checkout → SonarQube Scan & Quality Gate → Docker Build → Trivy Scan → Push to Nexus & ECR → Deploy to EKS → Deployment Validation**.
+
+### Key Engineering Checks
+
+| Area | Verified Result |
+| :--- | :--- |
+| **CI/CD Gate & Recovery** | Build `#16` halted red at SonarQube Quality Gate (`+4 Issues`, `exit code 3`, downstream push/deploy skipped). Revert Build `#17` resolved `-4 Issues`, passed all 7 stages, and rolled out `:1.0.17`. |
+| **Image Scanning** | Trivy reports archived on every passing build (`backend-trivy.txt` `229.79 KiB`, `frontend-trivy.txt` `67.49 KiB`). |
+| **Dual Artifact Registries** | Hosted Nexus Docker repo (`blog-docker`) and private Amazon ECR (`blog-backend` `52.27 MB`, `blog-frontend` `21.04 MB`) both hold tags up through `1.0.17`, with `1.0.16` absent (blocked by Build `#16`). |
+| **EKS Workloads & Storage** | Namespace `blog-app`: `blog-backend` (`2/2`), `blog-frontend` (`2/2`), `blog-db-0` StatefulSet (`1/1`) backed by encrypted `10Gi` `gp3` EBS PVC (`encrypted: "true"`, `allowVolumeExpansion: true`), exposed via AWS ALB Ingress. |
+| **Network & API Security** | Default-deny plus per-tier allow NetworkPolicies (`default-deny-ingress`, `allow-backend-ingress`, `allow-frontend-ingress`, `allow-mysql-ingress`). `/api/posts` returns `HTTP/1.1 200 OK` with `CSP`, `HSTS`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, and `RateLimit-Policy: 300;w=900`. |
+| **Health & Logging** | Backend replicas respond `GET /healthz HTTP/1.1` `200` to `kube-probe/1.36`. |
+| **Monitoring** | `kube-prometheus-stack` deployed in `monitoring` via Helm; Prometheus `Status > Target health` reports all visible `serviceMonitor` targets `up`, and Grafana tracks cluster (`4.47%` CPU, `20.7%` memory) and `blog-app` pod utilization (`5` pods, `2.78%` CPU requests, `47.7%` memory requests). |
+
+### Notable Production Fix
+Frontend Nginx rollout (`1.0.12`–`1.0.13`) failed with `unknown "backend_host" variable` because `NGINX_ENVSUBST_FILTER=BACKEND_URL` baked into the image prevented substitution of `BACKEND_HOST` and `BACKEND_PORT`. Setting `NGINX_ENVSUBST_FILTER: "^BACKEND_"` in `infra/k8s/04-frontend.yaml` fixed template rendering and stabilized Build `#14` onward.
