@@ -41,10 +41,10 @@ spec:
             - name: BACKEND_URL
               valueFrom:
                 configMapKeyRef:
-              name: blog-config
-              key: BACKEND_URL
+                  name: blog-config
+                  key: BACKEND_URL
             - name: backend_host
-              value: "blog-backend-svc"  
+              value: "blog-backend-svc" 
           resources:
             requests:
               cpu: 50m
