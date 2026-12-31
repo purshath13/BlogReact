@@ -43,8 +43,10 @@ spec:
                 configMapKeyRef:
                   name: blog-config
                   key: BACKEND_URL
-            - name: backend_host
-              value: "blog-backend-svc" 
+            - name: BACKEND_HOST
+              value: "blog-backend-svc"
+            - name: BACKEND_PORT
+              value: "5000"
           resources:
             requests:
               cpu: 50m
