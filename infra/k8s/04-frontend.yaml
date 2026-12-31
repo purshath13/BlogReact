@@ -47,6 +47,8 @@ spec:
               value: "blog-backend-svc"
             - name: BACKEND_PORT
               value: "5000"
+            - name: NGINX_ENVSUBST_FILTER
+              value: "^BACKEND_"
           resources:
             requests:
               cpu: 50m
