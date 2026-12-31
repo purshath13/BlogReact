@@ -38,11 +38,13 @@ spec:
             - name: http
               containerPort: 8080
           env:
-            - name: BACKEND_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: blog-config
-                  key: BACKEND_URL
+           - name: BACKEND_URL
+             valueFrom:
+             configMapKeyRef:
+               name: blog-config
+               key: BACKEND_URL
+           - name: backend_host
+             value: "blog-backend-svc"   
           resources:
             requests:
               cpu: 50m
